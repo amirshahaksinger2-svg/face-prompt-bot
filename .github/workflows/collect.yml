@@ -1,0 +1,46 @@
+name: Collect face prompts
+
+on:
+  schedule:
+    # هر ۶ ساعت (UTC) — صف پرامپت تازه می‌شود؛ ساعت پست در کانال
+    # داخل خود ربات و به وقت تهران تنظیم می‌شود.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: collect-prompts
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Collect prompts from sources
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node collector/collect.mjs --limit 100
+      - name: Commit updated queue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/prompts.json
+          if git diff --cached --quiet; then
+            echo "صف تغییری نکرده است."
+          else
+            git commit -m "Update face prompt queue"
+            for i in 1 2 3; do
+              git pull --rebase && git push && break
+              echo "تلاش $i برای پوش ناموفق بود؛ دوباره..."
+              sleep 5
+            done
+          fi
