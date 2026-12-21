@@ -278,11 +278,12 @@ export function formatPostParts(item, channel, tapCopy) {
   const hint = TYPE_HINT[item.type] || TYPE_HINT.portrait;
   const head = '<b><u>' + escapeHtml(item.title) + '</u></b>\n' + label;
   const tail = hint + '\n🔗 ' + escapeHtml(channel || '@xentrapro');
-  // tapCopy: بلوک کد داخل نقل‌قول تا با یک لمس کپی شود؛ اگر تلگرام
-  // این ترکیب را نپذیرد، ارسال با نقل‌قول ساده دوباره تلاش می‌شود.
+  // tapCopy: کد درون‌خطی داخل نقل‌قول جمع‌شونده تا با کلیک روی خود
+  // متن پرامپت کپی شود؛ اگر تلگرام این ترکیب را نپذیرد، ارسال با
+  // نقل‌قول ساده دوباره تلاش می‌شود.
   const quote = (text) => tapCopy === false
     ? '<blockquote expandable>' + escapeHtml(text) + '</blockquote>'
-    : '<blockquote expandable><pre>' + escapeHtml(text) + '</pre></blockquote>';
+    : '<blockquote expandable><code>' + escapeHtml(text) + '</code></blockquote>';
   if (!item.malePrompt) {
     return [head + '\n\n' + quote(item.prompt) + '\n\n' + tail];
   }

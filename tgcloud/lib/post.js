@@ -7,25 +7,6 @@ import { nextQueuedOfType, queuedOfType, lastPostedType, markPosted, logPost } f
 
 const CAPTION_LIMIT = 1024;
 
-// دکمه‌های کپی زیر پست: کاربر با زدن هر دکمه وارد ربات می‌شود و
-// همان نسخه پرامپت را در بلوک کد می‌گیرد تا با یک ضربه کپی کند.
-// (دکمه کپی مستقیم تلگرام سقف ۲۵۶ حرف دارد و پرامپت‌ها بلندترند.)
-function copyButtons(item) {
-  const bot = 'https://t.me/' + CONFIG.botUsername.replace('@', '');
-  const row = [{
-    text: item.malePrompt ? '👩 کپی پرامپت دختر' : '📋 کپی پرامپت',
-    url: bot + '?start=copy_f_' + item.hash,
-    style: 'success',
-  }];
-  if (item.malePrompt) {
-    row.push({
-      text: '👨 کپی پرامپت پسر',
-      url: bot + '?start=copy_m_' + item.hash,
-      style: 'primary',
-    });
-  }
-  return { inline_keyboard: [row] };
-}
 
 async function sendFormatted(chatId, item) {
   try {
@@ -48,7 +29,6 @@ async function sendParts(chatId, item, tapCopy) {
       photo: item.imageUrl,
       caption: parts[0],
       parse_mode: 'HTML',
-      reply_markup: copyButtons(item),
     });
     return;
   }
@@ -67,7 +47,6 @@ async function sendParts(chatId, item, tapCopy) {
       text: parts[i],
       parse_mode: 'HTML',
       disable_web_page_preview: true,
-      reply_markup: i === parts.length - 1 ? copyButtons(item) : undefined,
     });
   }
 }
