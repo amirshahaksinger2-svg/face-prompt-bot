@@ -273,12 +273,16 @@ export function formatPost(item, channel) {
 }
 
 // اگر هر دو نسخه با هم از سقف پیام تلگرام بگذرند، دو بخش برمی‌گردد.
-export function formatPostParts(item, channel) {
+export function formatPostParts(item, channel, tapCopy) {
   const label = TYPE_LABEL[item.type] || TYPE_LABEL.portrait;
   const hint = TYPE_HINT[item.type] || TYPE_HINT.portrait;
   const head = '<b><u>' + escapeHtml(item.title) + '</u></b>\n' + label;
   const tail = hint + '\n🔗 ' + escapeHtml(channel || '@xentrapro');
-  const quote = (text) => '<blockquote expandable>' + escapeHtml(text) + '</blockquote>';
+  // tapCopy: بلوک کد داخل نقل‌قول تا با یک لمس کپی شود؛ اگر تلگرام
+  // این ترکیب را نپذیرد، ارسال با نقل‌قول ساده دوباره تلاش می‌شود.
+  const quote = (text) => tapCopy === false
+    ? '<blockquote expandable>' + escapeHtml(text) + '</blockquote>'
+    : '<blockquote expandable><pre>' + escapeHtml(text) + '</pre></blockquote>';
   if (!item.malePrompt) {
     return [head + '\n\n' + quote(item.prompt) + '\n\n' + tail];
   }

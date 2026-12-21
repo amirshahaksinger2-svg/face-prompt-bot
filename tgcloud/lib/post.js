@@ -28,7 +28,20 @@ function copyButtons(item) {
 }
 
 async function sendFormatted(chatId, item) {
-  const parts = formatPostParts(item, CONFIG.channel);
+  try {
+    await sendParts(chatId, item, true);
+  } catch (e) {
+    const msg = (e && e.description) || (e && e.message) || String(e);
+    if (!/parse|entit/i.test(msg)) throw e;
+    // تلگرام بلوک کد داخل نقل‌قول را نپذیرفت: همان پست با نقل‌قول
+    // ساده (بدون لمس-کپی) ارسال می‌شود تا پست از دست نرود.
+    console.error('لمس-کپی داخل نقل‌قول پذیرفته نشد؛ ارسال ساده', e);
+    await sendParts(chatId, item, false);
+  }
+}
+
+async function sendParts(chatId, item, tapCopy) {
+  const parts = formatPostParts(item, CONFIG.channel, tapCopy);
   if (item.imageUrl && parts.length === 1 && parts[0].length <= CAPTION_LIMIT) {
     await api.sendPhoto({
       chat_id: chatId,
