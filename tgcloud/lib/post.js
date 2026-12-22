@@ -104,3 +104,44 @@ export async function sendPreviewTo(chatId, count) {
   }
   return items.length;
 }
+
+// ارسال پیش‌نمایش/انتشار پست فورواردی: یک عکس با کپشن، چند عکس
+// به‌صورت آلبوم (کپشن روی عکس اول)، یا فقط متن. دکمه‌ها فقط برای
+// پیش‌نمایش مدیر فرستاده می‌شوند؛ آلبوم دکمه نمی‌گیرد، پس دکمه‌ها
+// در پیام جداگانه زیر آلبوم می‌آیند.
+export async function sendForwardDraft(chatId, draft, keyboard) {
+  const photos = draft.photos || (draft.photo ? [draft.photo] : []);
+  const html = draft.html || '';
+  if (photos.length > 1) {
+    const media = photos.map((fileId, i) => (i === 0 && html.length <= 1024)
+      ? { type: 'photo', media: fileId, caption: html, parse_mode: 'HTML' }
+      : { type: 'photo', media: fileId });
+    await api.sendMediaGroup({ chat_id: chatId, media });
+    if (html.length > 1024) {
+      await api.sendMessage({
+        chat_id: chatId, text: html, parse_mode: 'HTML',
+        disable_web_page_preview: true,
+      });
+    }
+    if (keyboard) {
+      await api.sendMessage({
+        chat_id: chatId,
+        text: '👆 پیش‌نمایش آلبوم با لینک ' + CONFIG.channel + ' است.',
+        reply_markup: keyboard,
+      });
+    }
+    return;
+  }
+  if (photos.length === 1 && html.length <= 1024) {
+    await api.sendPhoto({
+      chat_id: chatId, photo: photos[0], caption: html, parse_mode: 'HTML',
+      reply_markup: keyboard,
+    });
+    return;
+  }
+  if (photos.length === 1) await api.sendPhoto({ chat_id: chatId, photo: photos[0] });
+  await api.sendMessage({
+    chat_id: chatId, text: html, parse_mode: 'HTML',
+    disable_web_page_preview: true, reply_markup: keyboard,
+  });
+}
