@@ -1,12 +1,16 @@
 // پنل مدیریت فارسی ربات (فقط مدیر اصلی آن را می‌بیند).
 import { CONFIG } from './config.js';
-import { getTimes, isEnabled, queueCounts } from './store.js';
+import { getTimes, isEnabled, queueCounts, getSetting } from './store.js';
 import { tehranParts } from './logic.js';
 
 export async function panelText() {
   const times = await getTimes();
   const enabled = await isEnabled();
   const counts = await queueCounts();
+  const lastCheckRaw = await getSetting('last_task_check', '');
+  const lastCheck = lastCheckRaw
+    ? tehranParts(Date.parse(lastCheckRaw)).time : '—';
+  const lastSlot = await getSetting('last_slot', '—');
   const now = tehranParts(Date.now());
   return [
     '🎨 <b>پنل مدیریت پرامپت چهره</b>',
@@ -20,6 +24,9 @@ export async function panelText() {
       ' (🪞 با عکس چهره: ' + counts.queuedIdentity +
       ' | 🎨 پرتره آماده: ' + counts.queuedPortrait + ')',
     '✅ پست‌شده تا امروز: ' + counts.posted,
+    '🫀 آخرین بررسی خودکار ربات: ' + lastCheck + ' (تهران)',
+    '🕘 آخرین نوبت پست خودکار: ' + lastSlot,
+    ...(enabled ? [] : ['⚠️ پست خودکار خاموش است؛ برای انتشار در ساعت‌ها دکمه «روشن‌کردن پست خودکار» را بزن.']),
     '',
     'برای افزودن ساعت، همین‌جا بنویس مثلاً: 18:30',
     '📥 پست کانال دیگر را همین‌جا فوروارد کن تا لینکش با کانال خودمان عوض شود و با دکمه انتشار در کانال پست شود.',

@@ -228,20 +228,25 @@ export function isValidTime(t) {
 // اگر الان (به وقت تهران) داخل پنجره مجاز بعد از یکی از ساعت‌های پست
 // باشیم و آن نوبت قبلاً انجام نشده باشد، کلید نوبت را برمی‌گرداند.
 // پنجره ۵ دقیقه‌ای یعنی اگر اجرای تسک کمی دیر شد، پست از دست نمی‌رود.
-export const DUE_WINDOW_MIN = 5;
+// پنجره جبران: اگر ربات مدتی خاموش بوده یا تسک دیر اجرا شود، پست
+// نوبت ازدست‌رفته تا ۴ ساعت بعد هم منتشر می‌شود (فقط یک پست، چون
+// نوبت ثبت می‌شود و تکرار نمی‌شود).
+export const DUE_WINDOW_MIN = 240;
 
 export function dueSlot(times, lastSlot, nowMs) {
   const now = tehranParts(nowMs);
+  let best = null;
+  let bestDiff = Infinity;
   for (const t of times || []) {
     const mins = parseTimeToMinutes(t);
     if (mins === null) continue;
     const diff = now.minutes - mins;
-    if (diff >= 0 && diff < DUE_WINDOW_MIN) {
+    if (diff >= 0 && diff < DUE_WINDOW_MIN && diff < bestDiff) {
       const slot = now.date + ' ' + t;
-      if (slot !== lastSlot) return slot;
+      if (slot !== lastSlot) { best = slot; bestDiff = diff; }
     }
   }
-  return null;
+  return best;
 }
 
 // --- قالب پست کانال -------------------------------------------------------------

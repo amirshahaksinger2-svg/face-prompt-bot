@@ -41,6 +41,12 @@ async function sendPendingAlbumPreview() {
 }
 
 export default async function () {
+  // ضربان تسک دقیقه‌ای برای تشخیص در پنل مدیریت ثبت می‌شود.
+  try {
+    await setSetting('last_task_check', new Date().toISOString());
+  } catch (e) {
+    console.error('ثبت ضربان تسک ناموفق بود', e);
+  }
   await sendPendingAlbumPreview();
   if (!(await isEnabled())) return;
 
