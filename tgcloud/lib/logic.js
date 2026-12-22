@@ -357,3 +357,64 @@ export function masculineTransform(prompt) {
     ' clean natural skin, no makeup and no feminine clothing.';
   return text;
 }
+
+// ---------- بازنشر پست کانال دیگر با لینک کانال خودمان ----------
+// متن/کپشن پیام فورواردشده با همان قالب‌بندی (بولد، نقل‌قول، کد و...)
+// به HTML تبدیل می‌شود و همه لینک‌ها و منشن‌های کانال‌های دیگر با
+// کانال خودمان جایگزین می‌شوند. داخل کد/بلوک کد دست نمی‌خورد تا متن
+// خود پرامپت خراب نشود.
+const ENTITY_TAGS = {
+  bold: 'b', italic: 'i', underline: 'u', strikethrough: 's',
+  spoiler: 'tg-spoiler', code: 'code', pre: 'pre',
+  blockquote: 'blockquote', expandable_blockquote: 'blockquote expandable',
+};
+
+function replacePlainLinks(segment, channel) {
+  return segment
+    .replace(/(?:https?:\/\/)?(?:t\.me|telegram\.me)\/[A-Za-z0-9_+\/-]+/g, channel)
+    .replace(/@[A-Za-z][A-Za-z0-9_]{4,}/g, (m) => (m === channel ? m : channel));
+}
+
+function renderRange(text, entities, start, end, channel, channelUrl, insideCode) {
+  const inside = entities
+    .filter((e) => e.offset >= start && e.offset + e.length <= end)
+    .sort((a, b) => a.offset - b.offset || b.length - a.length);
+  let out = '';
+  let pos = start;
+  for (const e of inside) {
+    if (e.offset < pos) continue; // موجودیت تودرتوی قبلی پوششش داده
+    const plain = text.slice(pos, e.offset);
+    out += escapeHtml(insideCode ? plain : replacePlainLinks(plain, channel));
+    const eEnd = e.offset + e.length;
+    const inner = text.slice(e.offset, eEnd);
+    if (e.type === 'url' || e.type === 'mention' || e.type === 'text_mention') {
+      out += escapeHtml(channel);
+    } else if (e.type === 'text_link') {
+      out += '<a href="' + escapeHtml(channelUrl) + '">' +
+        renderRange(text, entities.filter((x) => x !== e), e.offset, eEnd, channel, channelUrl, insideCode) + '</a>';
+    } else if (ENTITY_TAGS[e.type]) {
+      const tag = ENTITY_TAGS[e.type];
+      const close = tag.split(' ')[0];
+      const childCode = insideCode || e.type === 'code' || e.type === 'pre';
+      out += '<' + tag + '>' +
+        renderRange(text, entities.filter((x) => x !== e), e.offset, eEnd, channel, channelUrl, childCode) +
+        '</' + close + '>';
+    } else {
+      out += escapeHtml(insideCode ? inner : replacePlainLinks(inner, channel));
+    }
+    pos = eEnd;
+  }
+  const tail = text.slice(pos, end);
+  out += escapeHtml(insideCode ? tail : replacePlainLinks(tail, channel));
+  return out;
+}
+
+export function forwardedPostHtml(text, entities, channel, channelUrl) {
+  const clean = String(text || '');
+  let html = renderRange(clean, entities || [], 0, clean.length, channel, channelUrl, false);
+  html = html.replace(/\n{3,}/g, '\n\n').trim();
+  if (html.indexOf(channel) === -1) {
+    html += '\n\n🔗 ' + escapeHtml(channel);
+  }
+  return html;
+}

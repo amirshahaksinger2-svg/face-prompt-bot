@@ -2,7 +2,7 @@
 import { api } from 'sdk';
 import { CONFIG } from '../lib/config.js';
 import { panelText, panelKeyboard } from '../lib/menu.js';
-import { getTimes, setTimes, isEnabled, setEnabled } from '../lib/store.js';
+import { getTimes, setTimes, isEnabled, setEnabled, getSetting, setSetting } from '../lib/store.js';
 import { postNext, sendPreviewTo } from '../lib/post.js';
 import { syncPrompts } from '../lib/sync.js';
 
@@ -97,6 +97,51 @@ export default async function (query) {
         : '⚠️ صف خالی است؛ اول «همگام‌سازی منابع» را بزن.',
       reply_markup: await panelKeyboard(),
     });
+    return;
+  }
+
+  if (data === 'publish_forward' || data === 'cancel_forward') {
+    const raw = await getSetting('pending_forward', null);
+    if (!raw) {
+      await api.sendMessage({
+        chat_id: chatId,
+        text: '⚠️ پستی برای انتشار نیست؛ اول پست کانال دیگر را برای ربات بفرست.',
+      });
+      return;
+    }
+    if (data === 'cancel_forward') {
+      await setSetting('pending_forward', '');
+      await api.sendMessage({ chat_id: chatId, text: '❌ انتشار لغو شد؛ چیزی در کانال پست نشد.' });
+      return;
+    }
+    const draft = JSON.parse(raw);
+    try {
+      if (draft.photo && draft.html.length <= 1024) {
+        await api.sendPhoto({
+          chat_id: CONFIG.channel, photo: draft.photo,
+          caption: draft.html, parse_mode: 'HTML',
+        });
+      } else {
+        if (draft.photo) await api.sendPhoto({ chat_id: CONFIG.channel, photo: draft.photo });
+        await api.sendMessage({
+          chat_id: CONFIG.channel, text: draft.html, parse_mode: 'HTML',
+          disable_web_page_preview: true,
+        });
+      }
+      await setSetting('pending_forward', '');
+      await api.sendMessage({
+        chat_id: chatId,
+        text: '✅ در ' + CONFIG.channel + ' منتشر شد.',
+        reply_markup: await panelKeyboard(),
+      });
+    } catch (e) {
+      const msg = (e && e.description) || (e && e.message) || String(e);
+      console.error('انتشار پست فورواردی ناموفق بود', e);
+      await api.sendMessage({
+        chat_id: chatId,
+        text: '❌ انتشار ناموفق بود و پیش‌نمایش نگه داشته شد. علت: ' + msg,
+      });
+    }
     return;
   }
 

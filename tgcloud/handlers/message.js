@@ -3,8 +3,8 @@
 import { api } from 'sdk';
 import { CONFIG } from '../lib/config.js';
 import { panelText, panelKeyboard, publicText, publicKeyboard } from '../lib/menu.js';
-import { getTimes, setTimes, promptByHash } from '../lib/store.js';
-import { isValidTime, escapeHtml, TYPE_HINT } from '../lib/logic.js';
+import { getTimes, setTimes, promptByHash, setSetting } from '../lib/store.js';
+import { isValidTime, escapeHtml, TYPE_HINT, forwardedPostHtml } from '../lib/logic.js';
 
 async function sendPanel(chatId, extraText) {
   const text = (extraText ? extraText + '\n\n' : '') + (await panelText());
@@ -13,6 +13,39 @@ async function sendPanel(chatId, extraText) {
     text,
     parse_mode: 'HTML',
     reply_markup: await panelKeyboard(),
+  });
+}
+
+
+// پست فورواردشده از کانال دیگر: لینک‌ها با کانال خودمان عوض می‌شود،
+// پیش‌نمایش با دکمه انتشار برای مدیر می‌آید و تا نزند چیزی پست نمی‌شود.
+async function handleForwardedPost(message, chatId) {
+  const photo = message.photo && message.photo.length
+    ? message.photo[message.photo.length - 1].file_id : null;
+  const rawText = message.caption || message.text || '';
+  const entities = message.caption_entities || message.entities || [];
+  const html = forwardedPostHtml(rawText, entities, CONFIG.channel, CONFIG.channelUrl);
+  await setSetting('pending_forward', JSON.stringify({ photo, html }));
+  const keyboard = { inline_keyboard: [[
+    { text: '📢 انتشار در کانال', callback_data: 'publish_forward', style: 'success' },
+    { text: '❌ لغو', callback_data: 'cancel_forward', style: 'danger' },
+  ]] };
+  if (photo && html.length <= 1024) {
+    await api.sendPhoto({
+      chat_id: chatId, photo, caption: html, parse_mode: 'HTML',
+      reply_markup: keyboard,
+    });
+  } else {
+    if (photo) await api.sendPhoto({ chat_id: chatId, photo });
+    await api.sendMessage({
+      chat_id: chatId, text: html, parse_mode: 'HTML',
+      disable_web_page_preview: true, reply_markup: keyboard,
+    });
+  }
+  await api.sendMessage({
+    chat_id: chatId,
+    text: '👆 پیش‌نمایش پست با لینک ' + CONFIG.channel +
+      ' است. اگر درست است «📢 انتشار در کانال» را بزن تا با عکس و متن در کانال منتشر شود.',
   });
 }
 
@@ -69,6 +102,13 @@ export default async function (message) {
     times.push(normalized);
     const saved = await setTimes(times);
     await sendPanel(chatId, '✅ ساعت ' + normalized + ' اضافه شد. ساعت‌های پست: ' + saved.join(' ، '));
+    return;
+  }
+
+  // هر پیام دیگری از مدیر (عکس و کپشن یا متن) پست کانال دیگر است
+  // که باید با لینک کانال خودمان بازنشر شود؛ /start پنل را می‌آورد.
+  if (text !== '/start' && (message.photo || text)) {
+    await handleForwardedPost(message, chatId);
     return;
   }
 

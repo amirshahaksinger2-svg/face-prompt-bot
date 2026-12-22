@@ -2,7 +2,7 @@
 // اجرا: node tests/run.mjs
 import {
   cleanPrompt, filterPrompt, classifyType, makeItem, dedupeItems,
-  pickNext, nextWantedType, dueSlot, tehranParts, formatPost, formatPostParts, promptHash, orderPreview, isFeminineOnly, masculineTransform,
+  pickNext, nextWantedType, dueSlot, tehranParts, formatPost, formatPostParts, promptHash, orderPreview, isFeminineOnly, masculineTransform, forwardedPostHtml,
 } from '../tgcloud/lib/logic.js';
 import { parseMarkdownPrompts } from '../collector/collect.mjs';
 
@@ -159,6 +159,18 @@ const md = [
 const parsed = parseMarkdownPrompts(md);
 check('پارس مارک‌داون فقط بلوک پرامپت را می‌گیرد',
   parsed.length === 1 && parsed[0].imageUrl === 'https://example.com/a.jpg');
+
+// --- بازنشر پست کانال دیگر ---
+const fwdText = 'عنوان\n@otherchan use @style prompt\nt.me/otherchan';
+const fwdHtml = forwardedPostHtml(fwdText, [
+  { type: 'mention', offset: fwdText.indexOf('@otherchan'), length: 10 },
+  { type: 'code', offset: fwdText.indexOf('use @style prompt'), length: 17 },
+], '@xentrapro', 'https://t.me/xentrapro');
+check('لینک و منشن کانال دیگر با کانال خودمان عوض می‌شود',
+  !fwdHtml.includes('otherchan') && fwdHtml.includes('@xentrapro'));
+check('داخل کد پرامپت دست نمی‌خورد', fwdHtml.includes('<code>use @style prompt</code>'));
+check('امضای کانال اگر نبود اضافه می‌شود',
+  forwardedPostHtml('hello', [], '@xentrapro', 'https://t.me/xentrapro').includes('🔗 @xentrapro'));
 
 console.log('\nنتیجه: ' + passed + ' موفق، ' + failed + ' ناموفق');
 process.exit(failed ? 1 : 0);
