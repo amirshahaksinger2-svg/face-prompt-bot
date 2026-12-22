@@ -264,19 +264,21 @@ export function isFeminineOnly(prompt) {
   return FEMININE_RE.test(text) && !MASCULINE_RE.test(text);
 }
 
-// قالب پست کانال به سبک تأییدشده امیر: عنوان فارسی زیرخط‌دار،
-// پرامپت در نقل‌قول جمع‌شونده (expandable blockquote)، نسخه پسرانه
-// در نقل‌قول جدا، دکمه‌های کپی زیر پست، توضیح استفاده و لینک کانال.
-// نام منبع نوشته نمی‌شود.
+// قالب پست کانال به سبک تأییدشده امیر (2026-12-22، مثل پست نمونه‌ای
+// که فرستاد): عکس/آلبوم بالا، عنوان و توضیح فارسی زیر آن، پرامپت در
+// نقل‌قول جمع‌شونده با کلیک روی متن قابل کپی، نسخه پسرانه در نقل‌قول
+// جدا، راهنمای استفاده و امضای کانال در آخر. نام منبع نوشته نمی‌شود.
 export function formatPost(item, channel) {
   return formatPostParts(item, channel).join('\n\n');
 }
 
 // اگر هر دو نسخه با هم از سقف پیام تلگرام بگذرند، دو بخش برمی‌گردد.
 export function formatPostParts(item, channel, tapCopy) {
-  const label = TYPE_LABEL[item.type] || TYPE_LABEL.portrait;
   const hint = TYPE_HINT[item.type] || TYPE_HINT.portrait;
-  const head = '<b><u>' + escapeHtml(item.title) + '</u></b>\n' + label;
+  const description = item.type === 'identity'
+    ? '🪞 عکس چهره‌ات را همراه این پرامپت بفرست تا تصویر با همان چهره خودت ساخته شود.'
+    : '🎨 پرتره آماده است؛ این پرامپت را بفرست تا تصویرش برایت ساخته شود.';
+  const head = '<b>' + escapeHtml(item.title) + '</b>\n' + description;
   const tail = hint + '\n🔗 ' + escapeHtml(channel || '@xentrapro');
   // tapCopy: کد درون‌خطی داخل نقل‌قول جمع‌شونده تا با کلیک روی خود
   // متن پرامپت کپی شود؛ اگر تلگرام این ترکیب را نپذیرد، ارسال با

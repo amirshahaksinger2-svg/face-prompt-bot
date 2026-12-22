@@ -37,7 +37,7 @@ async function sendParts(chatId, item, tapCopy) {
     await api.sendPhoto({
       chat_id: chatId,
       photo: item.imageUrl,
-      caption: '<b><u>' + escapeHtml(item.title) + '</u></b>\n' + (TYPE_LABEL[item.type] || ''),
+      caption: '<b>' + escapeHtml(item.title) + '</b>',
       parse_mode: 'HTML',
     });
   }

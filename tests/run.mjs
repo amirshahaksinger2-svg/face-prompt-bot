@@ -110,9 +110,9 @@ const post = formatPost(makeItem({
   source: 'Civitai (@test)',
 }));
 check('قالب پست برچسب نوع و راهنمای Gemini و ChatGPT دارد و منبع ندارد',
-  post.includes('با عکس چهره خودت') && post.includes('Gemini') && post.includes('ChatGPT') && !post.includes('Civitai'));
-check('قالب تأییدشده: عنوان زیرخط‌دار، بلوک نقل‌قول، توضیح دقیق و لینک کانال',
-  post.includes('<b><u>') && post.includes('<blockquote expandable><code>') && post.includes('</code></blockquote>')
+  post.includes('عکس چهره‌ات را همراه این پرامپت بفرست') && post.includes('Gemini') && post.includes('ChatGPT') && !post.includes('Civitai'));
+check('قالب تأییدشده: عنوان، توضیح فارسی، بلوک نقل‌قول، راهنمای دقیق و امضای کانال',
+  post.includes('<b>') && !post.includes('<u>') && post.includes('<blockquote expandable><code>') && post.includes('</code></blockquote>')
   && post.includes('✨ این پرامپت را همراه با عکس خودتان در Gemini یا ChatGPT بفرست')
   && post.includes('🔗 @xentrapro'));
 const bothPost = formatPost(makeItem({
