@@ -3,10 +3,45 @@
 // ساعت‌ها در دیتابیس‌اند، پس تغییرشان از پنل نیازی به دیپلوی ندارد.
 import { getTimes, isEnabled, getSetting, setSetting } from '../lib/store.js';
 import { dueSlot } from '../lib/logic.js';
-import { postNext } from '../lib/post.js';
+import { postNext, sendForwardDraft } from '../lib/post.js';
+import { api } from 'sdk';
+import { CONFIG } from '../lib/config.js';
 import { syncPrompts } from '../lib/sync.js';
 
+// پیش‌نمایش آلبوم فورواردی: وقتی از آخرین تکه آلبوم چند ثانیه گذشت،
+// آلبوم کامل با دکمه‌های انتشار/لغو برای مدیر فرستاده می‌شود.
+async function sendPendingAlbumPreview() {
+  let draft = null;
+  try {
+    draft = JSON.parse((await getSetting('pending_forward', '')) || 'null');
+  } catch (e) {
+    console.error('خواندن پیش‌نویس آلبوم ناموفق بود', e);
+    return;
+  }
+  if (!draft || !draft.groupId || draft.previewSent) return;
+  if (Date.now() - (draft.stamp || 0) < 15000) return;
+  const keyboard = { inline_keyboard: [[
+    { text: '📢 انتشار در کانال', callback_data: 'publish_forward', style: 'success' },
+    { text: '❌ لغو', callback_data: 'cancel_forward', style: 'danger' },
+  ]] };
+  try {
+    await sendForwardDraft(CONFIG.mainAdminId, draft, keyboard);
+    draft.previewSent = true;
+    await setSetting('pending_forward', JSON.stringify(draft));
+  } catch (e) {
+    const msg = (e && e.description) || (e && e.message) || String(e);
+    console.error('ارسال پیش‌نمایش آلبوم ناموفق بود', e);
+    draft.previewSent = true;
+    await setSetting('pending_forward', JSON.stringify(draft));
+    await api.sendMessage({
+      chat_id: CONFIG.mainAdminId,
+      text: '⚠️ پیش‌نمایش آلبوم ساخته نشد. علت: ' + msg,
+    });
+  }
+}
+
 export default async function () {
+  await sendPendingAlbumPreview();
   if (!(await isEnabled())) return;
 
   const times = await getTimes();

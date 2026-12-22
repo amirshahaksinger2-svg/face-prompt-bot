@@ -22,8 +22,6 @@ async function sendPanel(chatId, extraText) {
 // پیش‌نمایش با دکمه انتشار برای مدیر می‌آید و تا نزند چیزی پست نمی‌شود.
 // آلبوم (چند عکس با یک media_group_id) تکه‌تکه می‌رسد؛ عکس‌ها جمع
 // می‌شوند و فقط آخرین تکه پیش‌نمایش آلبومی را می‌فرستد.
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function handleForwardedPost(message, chatId) {
   const photo = message.photo && message.photo.length
     ? message.photo[message.photo.length - 1].file_id : null;
@@ -48,27 +46,31 @@ async function handleForwardedPost(message, chatId) {
     draft.html = '🔗 ' + CONFIG.channel;
   }
   draft.stamp = Date.now();
+  draft.previewSent = false;
   await setSetting('pending_forward', JSON.stringify(draft));
 
   if (groupId) {
-    // صبر می‌کنیم تا بقیه عکس‌های آلبوم برسند؛ اگر تکه تازه‌تری آمد،
-    // همان تکه پیش‌نمایش را می‌فرستد و این یکی ساکت می‌ماند.
-    await sleep(3000);
-    let latest = null;
-    try {
-      latest = JSON.parse((await getSetting('pending_forward', '')) || 'null');
-    } catch (e) {
-      console.error('خواندن پیش‌نویس آلبوم ناموفق بود', e);
-    }
-    if (!latest || latest.stamp !== draft.stamp) return;
-    draft = latest;
+    // تکه‌های آلبوم جدا می‌رسند و هندلر نمی‌تواند صبر کند؛ تسک
+    // دقیقه‌ای ربات وقتی همه عکس‌ها رسیدند پیش‌نمایش آلبوم را
+    // می‌فرستد (حداکثر حدود یک دقیقه بعد).
+    return;
   }
 
   const keyboard = { inline_keyboard: [[
     { text: '📢 انتشار در کانال', callback_data: 'publish_forward', style: 'success' },
     { text: '❌ لغو', callback_data: 'cancel_forward', style: 'danger' },
   ]] };
-  await sendForwardDraft(chatId, draft, keyboard);
+  try {
+    await sendForwardDraft(chatId, draft, keyboard);
+  } catch (e) {
+    const msg = (e && e.description) || (e && e.message) || String(e);
+    console.error('ارسال پیش‌نمایش پست فورواردی ناموفق بود', e);
+    await api.sendMessage({
+      chat_id: chatId,
+      text: '⚠️ پیش‌نمایش ساخته نشد. علت: ' + msg,
+    });
+    return;
+  }
   if (draft.photos.length <= 1) {
     await api.sendMessage({
       chat_id: chatId,
