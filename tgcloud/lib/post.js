@@ -132,16 +132,18 @@ export async function sendForwardDraft(chatId, draft, keyboard) {
     }
     return;
   }
+  // reply_markup خالی (null) را تلگرام رد می‌کند؛ فقط وقتی دکمه هست اضافه می‌شود.
+  const markup = keyboard ? { reply_markup: keyboard } : {};
   if (photos.length === 1 && html.length <= 1024) {
     await api.sendPhoto({
       chat_id: chatId, photo: photos[0], caption: html, parse_mode: 'HTML',
-      reply_markup: keyboard,
+      ...markup,
     });
     return;
   }
   if (photos.length === 1) await api.sendPhoto({ chat_id: chatId, photo: photos[0] });
   await api.sendMessage({
     chat_id: chatId, text: html, parse_mode: 'HTML',
-    disable_web_page_preview: true, reply_markup: keyboard,
+    disable_web_page_preview: true, ...markup,
   });
 }
